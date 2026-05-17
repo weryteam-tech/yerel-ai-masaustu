@@ -1,0 +1,139 @@
+* { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0; 
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+}
+
+body { 
+    background-color: #0d0d0d; 
+    color: #ffffff; 
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    height: 100vh; 
+}
+
+.chat-container { 
+    width: 100%; 
+    max-width: 900px; 
+    height: 95vh; 
+    background-color: #161616; 
+    border-radius: 8px; 
+    display: flex; 
+    flex-direction: column; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8); 
+    border: 1px solid #33001b; 
+}
+
+.chat-header { 
+    padding: 20px; 
+    background: linear-gradient(135deg, #4a001f 0%, #161616 100%); /* Bordodan Siyaha Geçiş */
+    border-top-left-radius: 8px; 
+    border-top-right-radius: 8px; 
+    border-bottom: 2px solid #630330; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+}
+
+.chat-header h2 { 
+    font-size: 1.3rem; 
+    color: #ffffff; 
+    letter-spacing: 1px;
+    font-weight: 600;
+}
+
+.status-badge { 
+    background-color: #630330; 
+    color: #ffffff; 
+    padding: 5px 12px; 
+    border-radius: 4px; 
+    font-size: 0.7rem; 
+    font-weight: bold; 
+    border: 1px solid #8c0444;
+}
+
+.chat-messages { 
+    flex: 1; 
+    padding: 25px; 
+    overflow-y: auto; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 18px; 
+    background-image: radial-gradient(#1a1a1a 1px, transparent 1px);
+    background-size: 20px 20px; 
+}
+
+.message { 
+    max-width: 80%; 
+    padding: 14px 18px; 
+    border-radius: 10px; 
+    line-height: 1.6; 
+    font-size: 0.95rem; 
+    white-space: pre-line;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.user-message { 
+    background-color: #630330; /* Kullanıcı Mesajı  */
+    color: #ffffff; 
+    align-self: flex-end; 
+    border-bottom-right-radius: 2px; 
+}
+
+.bot-message { 
+    background-color: #222222; 
+    color: #e0e0e0; 
+    align-self: flex-start; 
+    border-bottom-left-radius: 2px; 
+    border-left: 4px solid #630330; 
+}
+
+.chat-input-area { 
+    padding: 20px; 
+    background-color: #11111b; 
+    border-bottom-left-radius: 8px; 
+    border-bottom-right-radius: 8px; 
+    display: flex; 
+    gap: 12px; 
+    border-top: 1px solid #222;
+}
+
+input { 
+    flex: 1; 
+    padding: 15px; 
+    background-color: #1a1a1a; 
+    border: 1px solid #333; 
+    border-radius: 6px; 
+    color: #ffffff; 
+    font-size: 1rem; 
+    outline: none; 
+}
+
+input:focus { 
+    border-color: #630330; 
+}
+
+button { 
+    background-color: #630330; 
+    color: #ffffff; 
+    border: none; 
+    padding: 0 30px; 
+    border-radius: 6px; 
+    font-weight: bold; 
+    text-transform: uppercase;
+    cursor: pointer; 
+    transition: all 0.3s ease; 
+}
+
+button:hover { 
+    background-color: #8c0444; 
+    transform: translateY(-2px);
+}
+
+/* Scrollbar Tasarımı  */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #0d0d0d; }
+::-webkit-scrollbar-thumb { background: #630330; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #8c0444; }

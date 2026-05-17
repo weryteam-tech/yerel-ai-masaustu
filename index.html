@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TONYALI AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h2>🛡️ TONYALI AI - Yerel Strateji Ajanı</h2>
+        <span class="status-badge">GÜVENLİ / YEREL</span>
+    </div>
+    
+    <div class="chat-messages" id="chatMessages">
+        <div class="message bot-message">Merhaba, ben şirketimize özel yerel yapay zeka ajanıyım. Tüm verilerimiz yerel hafızamda korunmaktadır. Analiz etmemi istediğiniz konuyu yazabilirsiniz.</div>
+    </div>
+    
+    <div class="chat-input-area">
+        <input type="text" id="userInput" placeholder="Mesajınızı yazın..." onkeydown="if(event.key === 'Enter') mesajGonder()">
+        <button onclick="mesajGonder()">GÖNDER</button>
+    </div>
+</div>
+
+<script>
+    async function mesajGonder() {
+        const input = document.getElementById('userInput');
+        const mesajText = input.value.trim();
+        if (!mesajText) return;
+
+        input.value = '';
+        const chatMessages = document.getElementById('chatMessages');
+
+        chatMessages.innerHTML += `<div class="message user-message">${mesajText}</div>`;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        const botDusunuyorId = 'loading-' + Date.now();
+        chatMessages.innerHTML += `<div class="message bot-message" id="${botDusunuyorId}">Analiz ediliyor...</div>`;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mesaj: mesajText })
+            });
+            const data = await response.json();
+            
+            document.getElementById(botDusunuyorId).remove();
+            chatMessages.innerHTML += `<div class="message bot-message">${data.cevap}</div>`;
+        } catch (error) {
+            document.getElementById(botDusunuyorId).remove();
+            chatMessages.innerHTML += `<div class="message bot-message" style="color: #ff4d4d;">Bağlantı hatası: Sunucu aktif mi?</div>`;
+        }
+        
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+</script>
+</body>
+</html>

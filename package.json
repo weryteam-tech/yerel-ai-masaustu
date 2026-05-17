@@ -1,0 +1,30 @@
+{
+  "name": "sirket-ai-ajani",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder build --win"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ollama": "^0.5.9"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "com.tonyali.ai",
+    "productName": "TONYALI AI",
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true
+    }
+  }
+}
