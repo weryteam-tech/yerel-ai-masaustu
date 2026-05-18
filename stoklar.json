@@ -1,0 +1,44 @@
+{
+    "urunler": [
+        {
+            "id": 1,
+            "ad": "RTX 5090 Ekran Kartı",
+            "kategori": "Ekran Kartı",
+            "stok": 5,
+            "fiyat": "115.000 TL",
+            "raf": "A-12"
+        },
+        {
+            "id": 2,
+            "ad": "Ryzen 7 9800X3D İşlemci",
+            "kategori": "İşlemci",
+            "stok": 14,
+            "fiyat": "21.500 TL",
+            "raf": "B-3"
+        },
+        {
+            "id": 3,
+            "ad": "Tonyalı Gamer Pro X1 PC",
+            "kategori": "Hazır Sistem",
+            "stok": 3,
+            "fiyat": "65.000 TL",
+            "raf": "Teşhir-1"
+        },
+        {
+            "id": 4,
+            "ad": "32GB DDR5 Corsair Ram",
+            "kategori": "Bellek",
+            "stok": 55,
+            "fiyat": "5.200 TL",
+            "raf": "C-8"
+        },
+        {
+            "id": 5,
+            "ad": "2TB Samsung 990 Pro SSD",
+            "kategori": "Depolama",
+            "stok": 0,
+            "fiyat": "6.800 TL",
+            "raf": "C-2"
+        }
+    ]
+}

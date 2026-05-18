@@ -1,0 +1,8 @@
+[SİSTEME YÜKLENEN DOSYA: tedarik_faturasi_9982.pdf]
+Tedarikçi Firma: İstanbul Toptan Bilgisayar Ltd. Şti.
+Fatura Tarihi: 18.05.2026
+Alınan Ürünler: 
+- 10 Adet Intel i9 14900K İşlemci (Birim Fiyat: 18.000 TL)
+- 5 Adet RTX 4070 Super Ekran Kartı (Birim Fiyat: 28.000 TL)
+Toplam Fatura Tutarı: 320.000 TL
+Ödeme Durumu: Vadeli (30 Gün)

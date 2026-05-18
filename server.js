@@ -1,7 +1,8 @@
+process.env.OLLAMA_CUDA_DISABLE = "1"; 
 import express from 'express';
 import ollama from 'ollama';
 import path from 'path';
-import fs from 'fs'; // Dosya okumak için ekledik kanka
+import fs from 'fs'; 
 import { fileURLToPath } from 'url';
 
 const app = express();
@@ -13,50 +14,98 @@ const __dirname = path.dirname(__filename);
 app.use(express.json());
 app.use(express.static(__dirname));
 
-// Yapay zeka ile konuşma köprüsü (API endpoint)
+let chatHistory = [];
+
 app.post('/api/chat', async (req, res) => {
-    const { mesaj } = req.body;
+    const { mesaj } = req.body; 
 
     try {
-        // Hafıza dosyasının yolunu belirliyoruz
-        const hafizaYolu = path.join(__dirname, 'hafiza.txt');
+        // 1. Şirket Kurumsal Hafızasını Canlı Oku
+        const hafizaYolu = path.resolve(__dirname, 'hafiza.txt');
         let sirketHafizasi = "";
-
-        // Eğer dosya varsa içini okuyoruz ve hafıza olarak kullanacağız
         if (fs.existsSync(hafizaYolu)) {
-            sirketHafizasi = fs.readFileSync(hafizaYolu, 'utf-8');
+            sirketHafizasi = fs.readFileSync(hafizaYolu, { encoding: 'utf-8', flag: 'r' }).trim();
         }
 
+        // 2. Canlı Stok Veritabanını (JSON) Canlı Oku
+        const stokYolu = path.resolve(__dirname, 'stoklar.json');
+        let stokVerisi = "";
+        if (fs.existsSync(stokYolu)) {
+            stokVerisi = fs.readFileSync(stokYolu, { encoding: 'utf-8', flag: 'r' }).trim();
+        }
+
+        // 3. 📄 YENİ ÖZELLİK: Yüklenen Belge/PDF/Görsel Verisini Canlı Oku (Multimodal Simülasyonu)
+        const belgeYolu = path.resolve(__dirname, 'belge.txt');
+        let yuklenenBelgeVerisi = "Şu an sisteme yüklenmiş aktif bir harici döküman, fatura veya görsel bulunmamaktadır.";
+        if (fs.existsSync(belgeYolu)) {
+            const icerik = fs.readFileSync(belgeYolu, { encoding: 'utf-8', flag: 'r' }).trim();
+            if (icerik) {
+                yuklenenBelgeVerisi = icerik;
+            }
+        }
+
+        // Sistem talimatına yeni döküman hafızasını da entegre ediyoruz kanka
+        const sistemTalimati = { 
+            role: 'system', 
+            content: `Sen bilgisayar mağazamız için çalışan, kurumsal, son derece profesyonel ve zeki bir Türkçe yapay zeka ajanısın. 
+            
+            Sana mağaza sistemi ve kullanıcılar tarafından sağlanan 3 farklı veri kaynağı sunulmuştur. Sadece bu bilgilere sadık kalacaksın.
+            
+            [1. MAĞAZA SABİT HAFIZASI (hafiza.txt)]
+            ${sirketHafizasi}
+            
+            [2. SİSTEMDEN GELEN ANLIK CANLI STOK VERİLERİ (stoklar.json)]
+            ${stokVerisi}
+            
+            [3. KULLANICININ SİSTEME YÜKLEDİĞİ SON BELGE / PDF / GÖRSEL İÇERİĞİ (belge.txt)]
+            ${yuklenenBelgeVerisi}
+            
+            Uyman gereken KESİN kurallar:
+            1. Tamamen duru, düzgün yazılmış bir Türkçe kullanacaksın. İmla kurallarına uyacaksın.
+            2. Eğer kullanıcı 'Sana bir belge/fatura/resim yüklüyorum', 'Yüklediğim dökümanı analiz et' veya 'Faturada ne yazıyor?' gibi sorular sorarsa, doğrudan [3. KULLANICININ SİSTEME YÜKLEDİĞİ SON BELGE] alanındaki verileri okuyarak analiz yapacaksın.
+            3. Ürün stok ve fiyat sorgularında [2. ANLIK CANLI STOK VERİLERİ] listesini baz almaya devam edeceksin.
+            4. Bilmediğin veri için 'Bu bilgi mağaza yerel sisteminde veya yüklenen dökümanda bulunmamaktadır.' diyeceksin.` 
+        };
+
+        // Geçmişi canlı talimatla besle veya güncelle
+        if (chatHistory.length === 0) {
+            chatHistory.push(sistemTalimati);
+        } else {
+            chatHistory[0] = sistemTalimati;
+        }
+
+        chatHistory.push({ role: 'user', content: mesaj });
+
+        if (chatHistory.length > 13) {
+            chatHistory = [chatHistory[0], ...chatHistory.slice(-12)];
+        }
+
+        // Ollama ve Qwen iş başında
         const response = await ollama.chat({
-            model: 'qwen2.5',
-            messages: [
-                { 
-                    role: 'system', 
-                    content: `Sen şirket yöneticileri için çalışan, kurumsal, son derece profesyonel ve zeki bir Türkçe yapay zeka ajanısın. 
-                    
-                    Aşağıda sana şirketimizle ilgili güncel ve kesin bilgiler (Şirket Hafızası) verilmiştir. Kullanıcının şirketle ilgili sorduğu tüm sorularda SADECE bu bilgilere sadık kalacaksın. Bu bilgiler dışına çıkıp kafandan veri veya istatistik uydurmayacaksın (Halüsinasyon görmeyeceksin).
-                    
-                    [ŞİRKET HAFIZASI]
-                    ${sirketHafizasi}
-                    
-                    Uyman gereken KESİN kurallar:
-                    1. Kesinlikle tamamen duru, düzgün yazılmış bir Türkçe kullanacaksın. İngilizce kelimeler araya sıkıştırmayacaksın.
-                    2. İmla ve yazım kurallarına kusursuz şekilde uyacaksın.
-                    3. Eğer sorulan soru yukarıdaki şirket hafızasında yoksa ve bilmediğin bir şeyse, dürüstçe 'Bu bilgi şirket yerel hafızasında bulunmamaktadır.' diyeceksin.` 
-                },
-                { role: 'user', content: mesaj }
-            ]
+            model: 'qwen2.5', 
+            messages: chatHistory
         });
 
-        res.json({ cevap: response.message.content });
+        const botCevabi = response.message.content;
+        chatHistory.push({ role: 'assistant', content: botCevabi });
+
+        res.json({ 
+            cevap: botCevabi,
+            reply: botCevabi,
+            message: botCevabi
+        });
+
     } catch (error) {
         console.error("Ollama hatası kanka:", error);
-        res.status(500).json({ error: "Yapay zeka modeline bağlanılamadı, Ollama açık mı?" });
+        res.status(500).json({ error: "Yapay zeka modeline bağlanılamadı." });
     }
 });
 
+app.post('/api/clear', (req, res) => {
+    chatHistory = [];
+    res.json({ status: "Sohbet geçmişi sıfırlandı." });
+});
+
 app.listen(PORT, () => {
-    console.log(`\n🚀 Hafıza Destekli Şirket Yapay Zeka Ajanı Başlatıldı!`);
-    console.log(`💻 Masaüstü uygulamasını çalıştırmak için hazırdır.`);
-    console.log(`🔒 İNTERNET GEREKMEZ - Şirket verileri güvende.\n`);
+    console.log(`\n🚀 Gelişmiş Stok ve Belge Analiz Ajanı Aktif! http://localhost:${PORT}`);
 });

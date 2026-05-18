@@ -137,3 +137,41 @@ button:hover {
 ::-webkit-scrollbar-track { background: #0d0d0d; }
 ::-webkit-scrollbar-thumb { background: #630330; border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: #8c0444; }
+
+/* 💻 Yapay zekanın yazacağı kod kutularının tasarımı */
+.bot-message pre {
+    background-color: #151518 !important;
+    border-left: 4px solid #800020;
+    padding: 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 10px 0;
+}
+
+.bot-message code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    color: #e6b3b3;
+    font-size: 14px;
+}
+
+/* 📋 ChatGPT Tarzı Kod Bloklarındaki Kopyala Butonunun Şık Tasarımı */
+.copy-code-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background-color: #3a000e;
+    color: #ffb3b3;
+    border: 1px solid #800020;
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: bold;
+}
+
+.copy-code-btn:hover {
+    background-color: #800020;
+    color: white;
+    box-shadow: 0 0 5px rgba(255, 77, 77, 0.4);
+}

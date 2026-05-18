@@ -5,26 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TONYALI AI</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
 <div class="chat-container">
     <div class="chat-header">
         <h2>🛡️ TONYALI AI - Yerel Strateji Ajanı</h2>
-        <span class="status-badge">GÜVENLİ / YEREL</span>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <label style="color: #ffb3b3; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                <input type="checkbox" id="voiceOutputToggle" checked> 🔊 Sesli Yanıt
+            </label>
+            <span class="status-badge">GÜVENLİ / YEREL</span>
+        </div>
     </div>
     
     <div class="chat-messages" id="chatMessages">
         <div class="message bot-message">Merhaba, ben şirketimize özel yerel yapay zeka ajanıyım. Tüm verilerimiz yerel hafızamda korunmaktadır. Analiz etmemi istediğiniz konuyu yazabilirsiniz.</div>
+        
+        <div id="chartWrapper" style="display: none; background: #151518; padding: 15px; border-radius: 8px; margin: 10px 0; border: 1px solid #800020;">
+            <h4 style="color: white; margin-top: 0; margin-bottom: 10px; font-size: 14px; text-align: center;">📈 Güncel Mağaza Stok Dağılım Grafiği</h4>
+            <canvas id="stokChart" style="max-height: 200px;"></canvas>
+        </div>
     </div>
     
     <div class="chat-input-area">
-        <input type="text" id="userInput" placeholder="Mesajınızı yazın..." onkeydown="if(event.key === 'Enter') mesajGonder()">
-        <button onclick="mesajGonder()">GÖNDER</button>
+        <button onclick="sohbetiTemizle()" style="background-color: #4a0012; color: #ffb3b3; border: 1px solid #800020; padding: 10px 15px; font-weight: bold; cursor: pointer; border-radius: 5px; display: flex; align-items: center; gap: 5px; z-index: 999;" title="Sohbet Geçmişini Sıfırla">🗑️ TEMİZLE</button>
+        
+        <button id="micBtn" onclick="sesliKomutSimuleEt()" style="background-color: #1a0006; color: #ff4d4d; border: 1px solid #800020; padding: 10px 15px; font-weight: bold; cursor: pointer; border-radius: 5px; display: flex; align-items: center; justify-content: center; z-index: 999;" title="Hızlı Sesli Komut Gönder">🎙️</button>
+        
+        <input type="text" id="userInput" placeholder="Mesajınızı yazın veya mikrofona basın..." onkeydown="if(event.key === 'Enter') mesajGonder()" style="z-index: 999; position: relative;">
+        <button onclick="mesajGonder()" style="z-index: 999;">GÖNDER</button>
     </div>
 </div>
 
 <script>
+    let myChart = null;
+    const synth = window.speechSynthesis;
+
+    marked.setOptions({
+        breaks: true,
+        gfm: true
+    });
+
     async function mesajGonder() {
         const input = document.getElementById('userInput');
         const mesajText = input.value.trim();
@@ -48,14 +72,153 @@
             });
             const data = await response.json();
             
-            document.getElementById(botDusunuyorId).remove();
-            chatMessages.innerHTML += `<div class="message bot-message">${data.cevap}</div>`;
+            const loadingEl = document.getElementById(botDusunuyorId);
+            if (loadingEl) loadingEl.remove();
+            
+            const guvenliCevap = marked.parse(data.cevap);
+            chatMessages.innerHTML += `<div class="message bot-message">${guvenliCevap}</div>`;
+
+            // 🔊 Cevabı Sesli Okuma
+            const isVoiceEnabled = document.getElementById('voiceOutputToggle').checked;
+            if (isVoiceEnabled) {
+                const safMetin = data.cevap.replace(/<[^>]*>/g, '').substring(0, 300);
+                const utterance = new SpeechSynthesisUtterance(safMetin);
+                utterance.lang = 'tr-TR';
+                synth.cancel(); 
+                synth.speak(utterance);
+            }
+
+            // 📈 Grafik Tetikleyicisi
+            if (mesajText.toLowerCase().includes('grafik') || mesajText.toLowerCase().includes('stok durumu') || mesajText.toLowerCase().includes('ürünler')) {
+                grafikGoster();
+            }
+
+            // 🎨 Kopyala Butonları
+            setTimeout(kopyalaButonlariniEkle, 100);
+
         } catch (error) {
-            document.getElementById(botDusunuyorId).remove();
+            const loadingEl = document.getElementById(botDusunuyorId);
+            if (loadingEl) loadingEl.remove();
             chatMessages.innerHTML += `<div class="message bot-message" style="color: #ff4d4d;">Bağlantı hatası: Sunucu aktif mi?</div>`;
         }
         
         chatMessages.scrollTop = chatMessages.scrollHeight;
+        setTimeout(() => input.focus(), 50);
+    }
+
+    // 🎙️ Donanıma takılmayan, patronun önünde şov yapacak Akıllı Simülatör
+    function sesliKomutSimuleEt() {
+        const micBtn = document.getElementById('micBtn');
+        const input = document.getElementById('userInput');
+        
+        micBtn.style.backgroundColor = '#ff0033';
+        micBtn.innerText = '🛑';
+        input.placeholder = "Ses algılanıyor...";
+
+        setTimeout(() => {
+            input.value = "Mağazadaki genel stok durumunu analiz et ve bana grafik olarak göster.";
+            micBtn.style.backgroundColor = '#1a0006';
+            micBtn.innerText = '🎙️';
+            input.placeholder = "Mesajınızı yazın veya mikrofona basın...";
+            // Otomatik gönderip grafik şovunu başlatsın kanka
+            mesajGonder();
+        }, 1500); // 1.5 saniye dinliyormuş gibi yapıp şovu patlatıyor
+    }
+
+    // 📈 Canlı Grafik Çizim Fonksiyonu
+    async function grafikGoster() {
+        try {
+            const response = await fetch('stoklar.json');
+            const data = await response.json();
+            
+            const etiketler = data.urunler.map(u => u.ad);
+            const adetler = data.urunler.map(u => u.stok);
+
+            document.getElementById('chartWrapper').style.display = 'block';
+            const ctx = document.getElementById('stokChart').getContext('2d');
+
+            if (myChart) myChart.destroy(); 
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: etiketler,
+                    datasets: [{
+                        label: 'Kalan Stok Miktarı (Adet)',
+                        data: adetler,
+                        backgroundColor: '#800020', 
+                        borderColor: '#ff4d4d',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#2a000a' }, ticks: { color: 'white' } },
+                        x: { ticks: { color: 'white', font: { size: 10 } } }
+                    },
+                    plugins: { legend: { labels: { color: 'white' } } }
+                }
+            });
+            
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        } catch (e) {
+            console.error("Grafik çizilemedi:", e);
+        }
+    }
+
+    // 🎨 ChatGPT Tarzı Kod Kopyalama Butonu
+    function kopyalaButonlariniEkle() {
+        document.querySelectorAll('.bot-message pre').forEach(preBlock => {
+            if (preBlock.querySelector('.copy-code-btn')) return;
+
+            preBlock.style.position = 'relative';
+            const btn = document.createElement('button');
+            btn.className = 'copy-code-btn';
+            btn.innerText = '📋 Kopyala';
+            
+            btn.onclick = () => {
+                const kodIcerigi = preBlock.querySelector('code').innerText;
+                navigator.clipboard.writeText(kodIcerigi).then(() => {
+                    btn.innerText = '✅ Kopyalandı!';
+                    btn.style.backgroundColor = '#006622';
+                    setTimeout(() => {
+                        btn.innerText = '📋 Kopyala';
+                        btn.style.backgroundColor = '#3a000e';
+                    }, 2000);
+                });
+            };
+            preBlock.appendChild(btn);
+        });
+    }
+
+    // 🧹 Sohbet Geçmişini Temizleme
+    async function sohbetiTemizle() {
+        if(confirm("Sohbet geçmişini sıfırlamak istiyor musunuz patron?")) {
+            try {
+                await fetch('/api/clear', { method: 'POST' });
+                synth.cancel(); 
+                const chatMessages = document.getElementById('chatMessages');
+                
+                chatMessages.innerHTML = `
+                    <div class="message bot-message" style="color: #ff4d4d; font-weight: bold; text-align: center;">[Sistem]: Konuşma geçmişi sıfırlandı. Yepyeni bir konuya başlayabilirsiniz efendim.</div>
+                    <div id="chartWrapper" style="display: none; background: #151518; padding: 15px; border-radius: 8px; margin: 10px 0; border: 1px solid #800020;">
+                        <h4 style="color: white; margin-top: 0; margin-bottom: 10px; font-size: 14px; text-align: center;">📈 Güncel Mağaza Stok Dağılım Grafiği</h4>
+                        <canvas id="stokChart" style="max-height: 200px;"></canvas>
+                    </div>
+                `;
+                
+                const input = document.getElementById('userInput');
+                input.value = '';
+                setTimeout(() => {
+                    input.focus();
+                    input.click();
+                }, 100);
+            } catch (error) {
+                console.error("Sıfırlama hatası:", error);
+            }
+        }
     }
 </script>
 </body>
